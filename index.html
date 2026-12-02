@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบลงทะเบียนรถผู้มาติดต่อ</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mu:#6b7785;--bd:#d9e0e7;--pr:#1f6feb;--ok:#1a7f4b;--wn:#b4540a}
+@media(prefers-color-scheme:dark){:root{--bg:#12171d;--card:#1b232c;--tx:#e8edf2;--mu:#93a1b0;--bd:#2e3946;--pr:#4c93ff;--ok:#4cc38a;--wn:#f0a05a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Sarabun","Noto Sans Thai",system-ui,sans-serif}
+.w{max-width:960px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+.tabs button.on{background:var(--pr);border-color:var(--pr);color:#fff}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:3px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.b{padding:10px 16px;border:0;border-radius:8px;background:var(--pr);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.b.s{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.b.sm{padding:5px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:12px}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:700px;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+th{color:var(--mu);font-weight:600}
+td img{width:56px;height:42px;object-fit:cover;border-radius:6px;cursor:pointer}
+.in{color:var(--wn);font-weight:600}.out{color:var(--ok)}
+#msg{color:var(--mu);font-size:14px;margin-left:6px}
+#pv{max-width:140px;max-height:100px;border-radius:8px;margin-top:8px;display:none}
+.mu{color:var(--mu);font-size:13px}
+</style></head><body><div class="w">
+<h1>🚗 ลงทะเบียนรถผู้มาติดต่อ</h1>
+<div class="tabs"><button id="t1" class="on">รปภ. บันทึกข้อมูล</button><button id="t2">ผู้จัดการ / รายงาน 🔒</button></div>
+
+<div id="p1">
+<div class="card"><div class="g">
+<div><label>ทะเบียนรถ *</label><input id="plate" placeholder="เช่น กข 1234 กทม."></div>
+<div><label>ประเภทรถ</label><select id="type"><option>รถยนต์</option><option>รถจักรยานยนต์</option></select></div>
+<div><label>ยี่ห้อ</label><select id="brand"></select><input id="brand2" placeholder="ระบุยี่ห้อ" style="display:none;margin-top:6px"></div>
+<div><label>สี</label><input id="color" placeholder="เช่น ขาว"></div>
+<div><label>ติดต่อบ้านเลขที่ *</label><input id="house" placeholder="เช่น 99/12"></div>
+<div><label>เวลาเข้า</label><input id="tin" type="datetime-local"></div>
+<div><label>เวลาออก (ถ้ายังไม่ออกให้เว้นว่าง)</label><input id="tout" type="datetime-local"></div>
+<div><label>แนบรูปภาพ</label><input id="photo" type="file" accept="image/*" capture="environment"><img id="pv" alt=""></div>
+</div>
+<div class="row"><button class="b" id="save">บันทึก</button><span id="msg"></span></div></div>
+<div class="card"><b>รถที่ยังไม่ออก</b><div class="sc"><table><thead><tr><th>ทะเบียน</th><th>รถ</th><th>บ้านเลขที่</th><th>เข้า</th><th></th></tr></thead><tbody id="open"></tbody></table></div></div>
+</div>
+
+<div id="p2" hidden>
+<div class="card"><div class="g">
+<div><label>ตั้งแต่วันที่</label><input id="from" type="date"></div>
+<div><label>ถึงวันที่</label><input id="to" type="date"></div>
+<div><label>ค้นหา (ทะเบียน/บ้านเลขที่)</label><input id="q"></div></div>
+<div class="row"><button class="b" id="csv">⬇ ดาวน์โหลดไฟล์ CSV (เปิดใน Excel)</button><button class="b s" id="wk">7 วันล่าสุด</button></div>
+<div class="mu" style="margin-top:8px">ข้อมูลย้อนหลังได้ 7 วัน · ไฟล์ CSV ไม่รวมรูปภาพ (ดูรูปได้ในตาราง)</div></div>
+<div class="card"><b id="cnt"></b><div class="sc"><table><thead><tr><th>รูป</th><th>ทะเบียน</th><th>ประเภท</th><th>ยี่ห้อ</th><th>สี</th><th>บ้านเลขที่</th><th>เข้า</th><th>ออก</th></tr></thead><tbody id="all"></tbody></table></div></div>
+</div>
+</div>
+<script>
+// ===== ตั้งค่า =====
+const MANAGER_PIN="1234";   // เปลี่ยนรหัสผู้จัดการตรงนี้
+const KEEP_DAYS=14;         // เก็บข้อมูลในเครื่องกี่วัน (เกินนี้ลบอัตโนมัติ)
+// ==================
+const $=id=>document.getElementById(id),DAY=864e5,pad=n=>String(n).padStart(2,"0");
+const loc=d=>{d=new Date(d);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
+const fmt=s=>s?new Date(s).toLocaleString("th-TH",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+const setMsg=t=>{$("msg").textContent=t};
+let rows=[],photoData="";
+
+// ----- ฐานข้อมูลในเบราว์เซอร์ (IndexedDB) -----
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open("visitors",1);r.onupgradeneeded=()=>r.result.createObjectStore("v",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=(mode,fn)=>dbp.then(d=>new Promise((res,rej)=>{const t=d.transaction("v",mode),o=fn(t.objectStore("v"));t.oncomplete=()=>res(o.result);t.onerror=()=>rej(t.error)}));
+async function load(){
+  const all=await tx("readonly",s=>s.getAll()),cut=Date.now()-KEEP_DAYS*DAY;
+  for(const r of all)if(r.createdAt<cut)await tx("readwrite",s=>s.delete(r.id));
+  rows=all.filter(r=>r.createdAt>=cut).sort((a,b)=>b.createdAt-a.createdAt);render()}
+
+// ----- รายการยี่ห้อ เรียงจากนิยมมากไปน้อย -----
+const CAR=["Toyota","Isuzu","Honda","Mitsubishi","Nissan","Mazda","Ford","MG","BYD","Suzuki","GWM (Haval/Ora)","Chevrolet","Mercedes-Benz","BMW","Hyundai","Kia","Volvo","Lexus","Subaru","Tesla","Neta","Chery","Changan","Porsche","Audi","Mini","Volkswagen"],
+BIKE=["Honda","Yamaha","Suzuki","GPX","Kawasaki","Vespa","Royal Enfield","Benelli","Ducati","Harley-Davidson","Triumph","BMW"];
+function setBrands(){const l=$("type").value==="รถยนต์"?CAR:BIKE,s=$("brand");s.textContent="";[""].concat(l,["อื่นๆ"]).forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent=b||"-- เลือกยี่ห้อ --";s.appendChild(o)});$("brand2").style.display="none"}
+$("type").onchange=setBrands;setBrands();
+$("brand").onchange=()=>{$("brand2").style.display=$("brand").value==="อื่นๆ"?"block":"none"};
+
+function resetForm(){["plate","brand","brand2","color","house","tout","photo"].forEach(i=>$(i).value="");$("brand2").style.display="none";$("tin").value=loc(Date.now());photoData="";$("pv").style.display="none"}
+resetForm();
+
+function tab(n){
+  if(n==2&&sessionStorage.mgr!=="1"){const p=prompt("กรอกรหัสผู้จัดการ");if(p!==MANAGER_PIN){if(p!==null)alert("รหัสไม่ถูกต้อง");return}sessionStorage.mgr="1"}
+  $("p1").hidden=n!=1;$("p2").hidden=n!=2;$("t1").className=n==1?"on":"";$("t2").className=n==2?"on":""}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+
+$("photo").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image();img.onload=()=>{
+    const s=Math.min(1,720/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    photoData=c.toDataURL("image/jpeg",.6);$("pv").src=photoData;$("pv").style.display="block"};
+  img.src=URL.createObjectURL(f)};
+
+$("save").onclick=async()=>{
+  const plate=$("plate").value.trim(),house=$("house").value.trim();
+  if(!plate||!house){setMsg("กรุณากรอกทะเบียนรถและบ้านเลขที่");return}
+  const iso=v=>v?new Date(v).toISOString():"";
+  try{
+    await tx("readwrite",s=>s.put({id:"v"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),plate,type:$("type").value,
+      brand:$("brand").value==="อื่นๆ"?$("brand2").value.trim():$("brand").value,color:$("color").value.trim(),house,
+      timeIn:iso($("tin").value)||new Date().toISOString(),timeOut:iso($("tout").value),photo:photoData,createdAt:Date.now()}));
+    resetForm();setMsg("✓ บันทึกแล้ว");load()}catch(e){setMsg("บันทึกไม่สำเร็จ: "+e)}};
+
+function td(tr,t,cls){const c=document.createElement("td");c.textContent=t;if(cls)c.className=cls;tr.appendChild(c);return c}
+function render(){
+  const op=$("open");op.textContent="";
+  rows.filter(r=>!r.timeOut).forEach(r=>{
+    const tr=document.createElement("tr");td(tr,r.plate,"in");td(tr,[r.brand,r.color].filter(Boolean).join(" "));td(tr,r.house);td(tr,fmt(r.timeIn));
+    const c=document.createElement("td"),b=document.createElement("button");b.className="b sm";b.textContent="บันทึกออก";
+    b.onclick=async()=>{r.timeOut=new Date().toISOString();await tx("readwrite",s=>s.put(r));load()};c.appendChild(b);tr.appendChild(c);op.appendChild(tr)});
+  if(!op.children.length){const tr=document.createElement("tr");td(tr,"ไม่มีรถค้างอยู่");op.appendChild(tr)}
+  const list=filtered(),al=$("all");al.textContent="";
+  $("cnt").textContent="พบ "+list.length+" รายการ";
+  list.forEach(r=>{
+    const tr=document.createElement("tr"),c=document.createElement("td");
+    if(r.photo){const i=document.createElement("img");i.src=r.photo;i.onclick=()=>{const w=window.open();if(w)w.document.write('<img style="max-width:100%" src="'+r.photo+'">')};c.appendChild(i)}
+    tr.appendChild(c);td(tr,r.plate);td(tr,r.type||"รถยนต์");td(tr,r.brand||"-");td(tr,r.color||"-");td(tr,r.house);td(tr,fmt(r.timeIn));
+    td(tr,r.timeOut?fmt(r.timeOut):"ยังไม่ออก",r.timeOut?"out":"in");al.appendChild(tr)})}
+function filtered(){
+  const f=$("from").value?new Date($("from").value+"T00:00").getTime():0,t=$("to").value?new Date($("to").value+"T23:59:59").getTime():Infinity,q=$("q").value.trim().toLowerCase();
+  return rows.filter(r=>{const x=new Date(r.timeIn).getTime();return x>=f&&x<=t&&(!q||(r.plate+" "+r.house).toLowerCase().includes(q))})}
+function week(){$("from").value=loc(Date.now()-6*DAY).slice(0,10);$("to").value=loc(Date.now()).slice(0,10);render()}
+$("wk").onclick=week;["from","to","q"].forEach(i=>$(i).oninput=render);
+
+$("csv").onclick=()=>{
+  const list=filtered();if(!list.length){alert("ไม่มีข้อมูลในช่วงที่เลือก");return}
+  const e=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const lines=[["ทะเบียนรถ","ประเภท","ยี่ห้อ","สี","บ้านเลขที่","เวลาเข้า","เวลาออก"].map(e).join(",")];
+  list.slice().sort((a,b)=>a.createdAt-b.createdAt).forEach(r=>lines.push([r.plate,r.type||"รถยนต์",r.brand,r.color,r.house,r.timeIn?loc(r.timeIn).replace("T"," "):"",r.timeOut?loc(r.timeOut).replace("T"," "):""].map(e).join(",")));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv"}));
+  a.download="visitors_"+loc(Date.now()).slice(0,10)+".csv";a.click()};
+
+week();load();
+</script></body></html>
