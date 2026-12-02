@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ระบบลงทะเบียนรถผู้มาติดต่อ</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mu:#6b7785;--bd:#d9e0e7;--pr:#1f6feb;--ok:#1a7f4b;--wn:#b4540a;--er:#c92a2a}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171d;--card:#1b232c;--tx:#e8edf2;--mu:#93a1b0;--bd:#2e3946;--pr:#4c93ff;--ok:#4cc38a;--wn:#f0a05a;--er:#ff6b6b}}
+:root[data-theme="dark"]{--bg:#12171d;--card:#1b232c;--tx:#e8edf2;--mu:#93a1b0;--bd:#2e3946;--pr:#4c93ff;--ok:#4cc38a;--wn:#f0a05a;--er:#ff6b6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Sarabun","Noto Sans Thai",system-ui,sans-serif}
+.w{max-width:980px;margin:0 auto;padding:14px}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:20px;margin:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--pr);border-color:var(--pr);color:#fff}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:3px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:74px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.b{padding:10px 16px;border:0;border-radius:8px;background:var(--pr);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.b.s{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.b.ok{background:var(--ok);color:#fff}
+.b.sm{padding:6px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+th{color:var(--mu);font-weight:600}
+td img{width:56px;height:42px;object-fit:cover;border-radius:6px;cursor:pointer}
+.in{color:var(--wn);font-weight:600}.out{color:var(--ok)}
+#msg{color:var(--mu);font-size:14px}
+#pv{max-width:140px;max-height:100px;border-radius:8px;margin-top:8px;display:none}
+.mu{color:var(--mu);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid var(--bd);background:var(--bg)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--wn)}
+.dot.ok{background:var(--ok)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.open{display:flex}
+.modal-box{background:var(--card);border:1px solid var(--bd);border-radius:12px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:14px}
+.modal-box img{max-width:100%;max-height:75vh;display:block;margin:0 auto;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top">
+    <h1>🚗 ลงทะเบียนรถผู้มาติดต่อ</h1>
+    <div class="acts">
+      <span class="pill" id="statusPill"><span class="dot" id="statusDot"></span><span id="statusText">โหมดทดลอง (เครื่องนี้)</span></span>
+      <button class="b s sm" id="shareBtn" type="button">🔗 คัดลอกลิงก์</button>
+      <button class="b s sm" id="cfgBtn" type="button">⚙️ ตั้งค่าฐานข้อมูล</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button id="t1" class="on" type="button">รปภ. / พนักงาน บันทึกข้อมูล</button>
+    <button id="t2" type="button">ผู้จัดการ / รายงาน</button>
+  </div>
+
+  <div id="p1">
+    <div class="card">
+      <div class="g">
+        <div><label>ทะเบียนรถ *</label><input id="plate" placeholder="เช่น กข 1234 กทม."></div>
+        <div><label>ประเภทรถ</label><select id="type"><option value="รถยนต์">รถยนต์</option><option value="รถจักรยานยนต์">รถจักรยานยนต์</option></select></div>
+        <div>
+          <label>ยี่ห้อ</label>
+          <select id="brand"></select>
+          <input id="brand2" placeholder="ระบุยี่ห้อ" style="display:none;margin-top:6px">
+        </div>
+        <div><label>สี</label><input id="color" placeholder="เช่น ขาว"></div>
+        <div><label>ติดต่อบ้านเลขที่ *</label><input id="house" placeholder="เช่น 99/12"></div>
+        <div><label>เวลาเข้า</label><input id="tin" type="datetime-local"></div>
+        <div><label>เวลาออก (ถ้ายังไม่ออกให้เว้นว่าง)</label><input id="tout" type="datetime-local"></div>
+        <div>
+          <label>แนบรูปภาพ</label>
+          <input id="photo" type="file" accept="image/*" capture="environment">
+          <img id="pv" alt="ตัวอย่างรูปภาพ">
+        </div>
+      </div>
+      <div class="row">
+        <button class="b" id="save" type="button">บันทึก</button>
+        <button class="b s" id="clearForm" type="button">ล้างฟอร์ม</button>
+        <span id="msg"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>รถที่ยังไม่ออก</b>
+      <div class="sc">
+        <table>
+          <thead><tr><th>ทะเบียน</th><th>รถ</th><th>บ้านเลขที่</th><th>เข้า</th><th></th></tr></thead>
+          <tbody id="open"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="p2" hidden>
+    <div class="card">
+      <div class="g">
+        <div><label>ตั้งแต่วันที่</label><input id="from" type="date"></div>
+        <div><label>ถึงวันที่</label><input id="to" type="date"></div>
+        <div><label>ค้นหา (ทะเบียน/บ้านเลขที่)</label><input id="q" placeholder="พิมพ์คำค้นหา"></div>
+      </div>
+      <div class="row">
+        <button class="b" id="csv" type="button">⬇ ดาวน์โหลดไฟล์ CSV (เปิดใน Excel)</button>
+        <button class="b s" id="wk" type="button">7 วันล่าสุด</button>
+      </div>
+      <div class="mu" style="margin-top:8px">ข้อมูลย้อนหลังได้ 7 วัน · ไฟล์ CSV ไม่รวมรูปภาพ (ดูรูปได้ในตาราง)</div>
+    </div>
+
+    <div class="card">
+      <b id="cnt"></b>
+      <div class="sc">
+        <table>
+          <thead><tr><th>รูป</th><th>ทะเบียน</th><th>ประเภท</th><th>ยี่ห้อ</th><th>สี</th><th>บ้านเลขที่</th><th>เข้า</th><th>ออก</th></tr></thead>
+          <tbody id="all"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="imgModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <img id="modalImg" src="" alt="รูปขยาย">
+    <div class="row" style="justify-content:flex-end"><button class="b s sm" id="closeImg" type="button">ปิด</button></div>
+  </div>
+</div>
+
+<div class="modal" id="cfgModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h2 style="margin:0 0 8px;font-size:18px">ตั้งค่าฐานข้อมูลออนไลน์ (สำหรับแชร์ให้พนักงานใช้ร่วมกัน)</h2>
+    <p class="mu" style="margin:0 0 10px">
+      หากยังไม่ตั้งค่า ระบบจะบันทึกไว้ในเบราว์เซอร์ของเครื่องที่เปิดใช้งาน (LocalStorage) เมื่ออัปโหลดขึ้น GitHub Pages แล้ว หากต้องการให้พนักงานทุกเครื่องเห็นข้อมูลตรงกัน สามารถวาง Firebase Config (JSON) หรือเปิดโหมดใช้งานเฉพาะเครื่องได้ครับ
+    </p>
+    <label>Firebase Config (JSON — ตัวเลือกเสริม)</label>
+    <textarea id="fbConfigInput" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+    <div class="row">
+      <button class="b ok" id="saveCfg" type="button">บันทึกการตั้งค่า</button>
+      <button class="b s" id="clearCfg" type="button">ใช้โหมดเครื่องนี้ (LocalStorage)</button>
+      <button class="b s" id="closeCfg" type="button">ปิด</button>
+    </div>
+    <div class="mu" id="cfgMsg" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const DAY=864e5;
+const LOCAL_KEY="visitor_vehicle_registry_v1";
+const CFG_KEY="visitor_vehicle_registry_fb_cfg";
+const CAR=["Toyota","Isuzu","Honda","Mitsubishi","Nissan","Mazda","Ford","MG","BYD","Suzuki","GWM (Haval/Ora)","Chevrolet","Mercedes-Benz","BMW","Hyundai","Kia","Volvo","Lexus","Subaru","Tesla","Neta","Chery","Changan","Porsche","Audi","Mini","Volkswagen"];
+const BIKE=["Honda","Yamaha","Suzuki","GPX","Kawasaki","Vespa","Royal Enfield","Benelli","Ducati","Harley-Davidson","Triumph","BMW"];
+
+let rows=[], photoData="", mode="local", fbDb=null;
+
+const pad=n=>String(n).padStart(2,"0");
+const loc=d=>{d=new Date(d);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
+const fmt=s=>s?new Date(s).toLocaleString("th-TH",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+const setMsg=t=>{$("msg").textContent=t};
+const setStatus=(online,text)=>{
+  $("statusDot").className="dot"+(online?" ok":"");
+  $("statusText").textContent=text;
+};
+
+function resetForm(){
+  ["plate","brand","brand2","color","house","tout","photo"].forEach(i=>$(i).value="");
+  $("brand2").style.display="none";
+  $("tin").value=loc(Date.now());
+  photoData="";
+  $("pv").style.display="none";
+}
+
+function setBrands(){
+  const l=$("type").value==="รถยนต์"?CAR:BIKE;
+  const s=$("brand");
+  s.textContent="";
+  [""].concat(l,["อื่นๆ"]).forEach(b=>{
+    const o=document.createElement("option");
+    o.value=b;
+    o.textContent=b||"-- เลือกยี่ห้อ --";
+    s.appendChild(o);
+  });
+  $("brand2").style.display="none";
+}
+
+function tab(n){
+  $("p1").hidden=n!==1;
+  $("p2").hidden=n!==2;
+  $("t1").className=n===1?"on":"";
+  $("t2").className=n===2?"on":"";
+}
+
+function readLocal(){
+  try{
+    const raw=localStorage.getItem(LOCAL_KEY);
+    const arr=raw?JSON.parse(raw):[];
+    return Array.isArray(arr)?arr:[];
+  }catch(_){return []}
+}
+
+function writeLocal(arr){
+  localStorage.setItem(LOCAL_KEY,JSON.stringify(arr));
+}
+
+function pruneOld(arr){
+  const cutoff=Date.now()-7*DAY;
+  return arr.filter(r=>(r.createdAt||new Date(r.timeIn||0).getTime()||0)>=cutoff);
+}
+
+async function loadRows(){
+  if(mode==="firebase" && fbDb){
+    const cutoff=Date.now()-7*DAY;
+    const snap=await fbDb.collection("visitors").where("createdAt",">=",cutoff).get();
+    const list=[];
+    snap.forEach(doc=>list.push({id:doc.id,...doc.data()}));
+    rows=list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  }else{
+    const cleaned=pruneOld(readLocal());
+    writeLocal(cleaned);
+    rows=cleaned.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  }
+  render();
+}
+
+async function addRow(item){
+  if(mode==="firebase" && fbDb){
+    await fbDb.collection("visitors").doc(item.id).set(item);
+  }else{
+    const current=pruneOld(readLocal());
+    current.unshift(item);
+    writeLocal(current);
+  }
+  await loadRows();
+}
+
+async function markOut(id){
+  const iso=new Date().toISOString();
+  if(mode==="firebase" && fbDb){
+    await fbDb.collection("visitors").doc(id).update({timeOut:iso});
+  }else{
+    const current=readLocal().map(r=>r.id===id?{...r,timeOut:iso}:r);
+    writeLocal(current);
+  }
+  await loadRows();
+}
+
+function td(tr,t,cls){
+  const c=document.createElement("td");
+  c.textContent=t;
+  if(cls)c.className=cls;
+  tr.appendChild(c);
+  return c;
+}
+
+function filtered(){
+  const f=$("from").value?new Date($("from").value+"T00:00").getTime():0;
+  const t=$("to").value?new Date($("to").value+"T23:59:59").getTime():Infinity;
+  const q=$("q").value.trim().toLowerCase();
+  return rows.filter(r=>{
+    const x=new Date(r.timeIn||r.createdAt||0).getTime();
+    return x>=f && x<=t && (!q || ((r.plate||"")+" "+(r.house||"")).toLowerCase().includes(q));
+  });
+}
+
+function render(){
+  const op=$("open");
+  op.textContent="";
+  rows.filter(r=>!r.timeOut).forEach(r=>{
+    const tr=document.createElement("tr");
+    td(tr,r.plate,"in");
+    td(tr,[r.brand,r.color].filter(Boolean).join(" "));
+    td(tr,r.house);
+    td(tr,fmt(r.timeIn));
+    const c=document.createElement("td");
+    const b=document.createElement("button");
+    b.className="b sm";
+    b.type="button";
+    b.textContent="บันทึกออก";
+    b.onclick=()=>markOut(r.id).catch(e=>setMsg("อัปเดตไม่สำเร็จ: "+e.message));
+    c.appendChild(b);
+    tr.appendChild(c);
+    op.appendChild(tr);
+  });
+  if(!op.children.length){
+    const tr=document.createElement("tr");
+    td(tr,"ไม่มีรถค้างอยู่");
+    op.appendChild(tr);
+  }
+
+  const list=filtered();
+  const al=$("all");
+  al.textContent="";
+  $("cnt").textContent="พบ "+list.length+" รายการ";
+  list.forEach(r=>{
+    const tr=document.createElement("tr");
+    const c=document.createElement("td");
+    if(r.photo){
+      const i=document.createElement("img");
+      i.src=r.photo;
+      i.alt="รูป "+r.plate;
+      i.onclick=()=>{$("modalImg").src=r.photo;$("imgModal").classList.add("open")};
+      c.appendChild(i);
+    }
+    tr.appendChild(c);
+    td(tr,r.plate);
+    td(tr,r.type||"รถยนต์");
+    td(tr,r.brand||"-");
+    td(tr,r.color||"-");
+    td(tr,r.house);
+    td(tr,fmt(r.timeIn));
+    td(tr,r.timeOut?fmt(r.timeOut):"ยังไม่ออก",r.timeOut?"out":"in");
+    al.appendChild(tr);
+  });
+}
+
+function week(){
+  $("from").value=loc(Date.now()-6*DAY).slice(0,10);
+  $("to").value=loc(Date.now()).slice(0,10);
+  render();
+}
+
+function loadScript(src){
+  return new Promise((res,rej)=>{
+    const s=document.createElement("script");
+    s.src=src;
+    s.onload=res;
+    s.onerror=()=>rej(new Error("โหลด SDK ไม่สำเร็จ"));
+    document.head.appendChild(s);
+  });
+}
+
+async function initFirebaseIfConfigured(){
+  const raw=localStorage.getItem(CFG_KEY);
+  if(!raw){
+    mode="local";
+    fbDb=null;
+    setStatus(false,"โหมดเครื่องนี้ (LocalStorage)");
+    return;
+  }
+  try{
+    const cfg=JSON.parse(raw);
+    if(!window.firebase){
+      await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+      await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js");
+    }
+    const app=window.firebase.apps.length?window.firebase.app():window.firebase.initializeApp(cfg);
+    fbDb=app.firestore();
+    mode="firebase";
+    setStatus(true,"เชื่อมต่อฐานข้อมูลออนไลน์แล้ว");
+  }catch(e){
+    mode="local";
+    fbDb=null;
+    setStatus(false,"เชื่อมฐานข้อมูลไม่สำเร็จ · ใช้โหมดเครื่องนี้");
+  }
+}
+
+$("type").onchange=setBrands;
+$("brand").onchange=()=>{$("brand2").style.display=$("brand").value==="อื่นๆ"?"block":"none"};
+$("t1").onclick=()=>tab(1);
+$("t2").onclick=()=>tab(2);
+$("clearForm").onclick=()=>{resetForm();setMsg("")};
+$("wk").onclick=week;
+["from","to","q"].forEach(i=>$(i).oninput=render);
+
+$("closeImg").onclick=()=>$("imgModal").classList.remove("open");
+$("imgModal").onclick=e=>{if(e.target===$("imgModal"))$("imgModal").classList.remove("open")};
+
+$("cfgBtn").onclick=()=>{
+  $("fbConfigInput").value=localStorage.getItem(CFG_KEY)||"";
+  $("cfgMsg").textContent="";
+  $("cfgModal").classList.add("open");
+};
+$("closeCfg").onclick=()=>$("cfgModal").classList.remove("open");
+$("cfgModal").onclick=e=>{if(e.target===$("cfgModal"))$("cfgModal").classList.remove("open")};
+
+$("saveCfg").onclick=async()=>{
+  const val=$("fbConfigInput").value.trim();
+  if(!val){$("cfgMsg").textContent="กรุณาวาง Firebase Config JSON";return}
+  try{
+    JSON.parse(val);
+    localStorage.setItem(CFG_KEY,val);
+    await initFirebaseIfConfigured();
+    await loadRows();
+    $("cfgMsg").textContent="✓ บันทึกการตั้งค่าแล้ว";
+  }catch(e){
+    $("cfgMsg").textContent="รูปแบบ JSON ไม่ถูกต้อง: "+e.message;
+  }
+};
+
+$("clearCfg").onclick=async()=>{
+  localStorage.removeItem(CFG_KEY);
+  $("fbConfigInput").value="";
+  await initFirebaseIfConfigured();
+  await loadRows();
+  $("cfgMsg").textContent="กลับไปใช้โหมดบันทึกในเครื่องนี้แล้ว";
+};
+
+$("shareBtn").onclick=async()=>{
+  const url=location.href;
+  try{
+    await navigator.clipboard.writeText(url);
+    setMsg("✓ คัดลอกลิงก์แล้ว: "+url);
+  }catch(_){
+    prompt("คัดลอกลิงก์ด้านล่างเพื่อส่งใน LINE:",url);
+  }
+};
+
+$("photo").onchange=e=>{
+  const f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  const img=new Image();
+  img.onload=()=>{
+    const m=720;
+    const s=Math.min(1,m/Math.max(img.width,img.height));
+    const c=document.createElement("canvas");
+    c.width=Math.round(img.width*s);
+    c.height=Math.round(img.height*s);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    photoData=c.toDataURL("image/jpeg",.55);
+    $("pv").src=photoData;
+    $("pv").style.display="block";
+  };
+  img.src=URL.createObjectURL(f);
+};
+
+$("save").onclick=async()=>{
+  const plate=$("plate").value.trim();
+  const house=$("house").value.trim();
+  if(!plate||!house){setMsg("กรุณากรอกทะเบียนรถและบ้านเลขที่");return}
+  const iso=v=>v?new Date(v).toISOString():"";
+  const createdAt=$("tin").value?new Date($("tin").value).getTime():Date.now();
+  const item={
+    id:"v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    plate,
+    type:$("type").value,
+    brand:$("brand").value==="อื่นๆ"?$("brand2").value.trim():$("brand").value,
+    color:$("color").value.trim(),
+    house,
+    timeIn:iso($("tin").value)||new Date().toISOString(),
+    timeOut:iso($("tout").value),
+    photo:photoData,
+    createdAt:Number.isFinite(createdAt)?createdAt:Date.now()
+  };
+  try{
+    await addRow(item);
+    resetForm();
+    setMsg("✓ บันทึกแล้ว");
+  }catch(e){
+    setMsg("บันทึกไม่สำเร็จ: "+(e.message||e));
+  }
+};
+
+$("csv").onclick=()=>{
+  const list=filtered();
+  if(!list.length){alert("ไม่มีข้อมูลในช่วงที่เลือก");return}
+  const e=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const lines=[["ทะเบียนรถ","ประเภท","ยี่ห้อ","สี","บ้านเลขที่","เวลาเข้า","เวลาออก"].map(e).join(",")];
+  list.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(r=>{
+    lines.push([
+      r.plate,
+      r.type||"รถยนต์",
+      r.brand||"",
+      r.color||"",
+      r.house,
+      r.timeIn?loc(r.timeIn).replace("T"," "):"",
+      r.timeOut?loc(r.timeOut).replace("T"," "):""
+    ].map(e).join(","));
+  });
+  const data="﻿"+lines.join("
+");
+  const name="visitors_"+loc(Date.now()).slice(0,10)+".csv";
+  const blob=new Blob([data],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
+(async()=>{
+  setBrands();
+  resetForm();
+  week();
+  await initFirebaseIfConfigured();
+  await loadRows();
+})();
+</script>
+</body>
+</html>
